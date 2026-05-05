@@ -1,98 +1,86 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# WP Auto Sync Pipeline
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Ứng dụng tự động hoá việc thu thập, xử lý và đăng tải bài viết từ một website WordPress (nguồn) sang một website WordPress khác (đích) với kiến trúc Clean Architecture trên nền tảng **NestJS**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 🌟 Các Tính Năng Nổi Bật
 
-## Description
+- **Cào Nội Dung Tự Động:** Lấy toàn bộ nội dung bài viết, tiêu đề, ảnh đại diện, danh mục (categories), và thẻ (tags) từ trang WordPress nguồn.
+- **Xử Lý Ảnh Chuyên Sâu (Sharp):** Tự động tải tất cả các ảnh trong bài viết, thay đổi kích thước (max 1000px), nén sang định dạng `WebP` để tối ưu tốc độ tải trang, sau đó tự động thay thế link ảnh gốc bằng link ảnh mới trên server đích. Vượt rào lỗi 403 Forbidden bằng cách mô phỏng trình duyệt thật.
+- **Tự Động Làm Sạch Rác (Cheerio):** 
+  - Gỡ bỏ toàn bộ liên kết (links) trỏ về website nguồn hoặc link tương đối, nhưng vẫn giữ nguyên đoạn text (rất hữu ích để phá Table of Contents trỏ link ra ngoài).
+  - Tự động phát hiện và xoá bỏ tận gốc các đoạn thông tin liên hệ rác (số điện thoại, email, địa chỉ) của website nguồn.
+- **Tối Ưu Chuẩn SEO (Rank Math):** 
+  - Đẩy trực tiếp các thiết lập SEO lên plugin Rank Math của WordPress đích.
+  - Tự động tách các Thẻ (Tags) và Danh mục (Categories) để làm danh sách "Từ Khoá Chính" (Focus Keywords) cho Rank Math SEO.
+- **Hàng Đợi Xử Lý (Queue):** Các task đồng bộ được đưa vào hàng đợi xử lý tuần tự (mỗi task cách nhau 5 giây) để tránh việc bị block IP hoặc dính Rate Limit của API.
+- **Đồng Bộ Hoá Danh Mục & Thẻ:** Tự động tạo mới Danh mục hoặc Thẻ trên website đích nếu chúng chưa tồn tại.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## 🚀 Hướng Dẫn Cài Đặt
 
+### 1. Yêu Cầu Hệ Thống
+- Đã cài đặt **Node.js** (Khuyên dùng v18.x trở lên).
+- Đã cài đặt **npm**.
+
+### 2. Cài Đặt Thư Viện
+Mở Terminal tại thư mục gốc của dự án và chạy lệnh:
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+### 3. Cấu Hình Biến Môi Trường (.env)
+Tạo hoặc mở file `.env` ở thư mục gốc của dự án và cấu hình các thông số sau:
 
-```bash
-# development
-$ npm run start
+```env
+# Trang WordPress nguồn (Nơi cào bài)
+SOURCE_URL=https://maycongnghiepquangminh.com
 
-# watch mode
-$ npm run start:dev
+# Trang WordPress đích (Nơi đăng bài)
+WP_URL=https://phugiagiocha.vn
 
-# production mode
-$ npm run start:prod
+# Tài khoản Application Passwords của WP đích
+# (Lấy trong User > Profile > Application Passwords của WordPress đích)
+WP_USERNAME=dev
+WP_APP_PASSWORD=xxxx xxxx xxxx xxxx xxxx xxxx
+
+# (Tuỳ chọn) Nếu dùng tính năng AI sau này
+OPENAI_API_KEY=sk-xxx
 ```
 
-## Run tests
+---
 
+## 💻 Hướng Dẫn Sử Dụng
+
+### Khởi Động Server
+Để chạy server và áp dụng tính năng tự động reload khi sửa code, bạn dùng lệnh:
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
+Nếu thành công, server sẽ báo: `Application is running on: http://localhost:3000`
 
-## Deployment
+### Các API Endpoints Chính
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Hệ thống có cung cấp sẵn giao diện Swagger để bạn test API. Bạn có thể truy cập qua trình duyệt:
+👉 **http://localhost:3000/api**
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+**1. Đồng bộ 1 bài viết bất kỳ bằng ID**
+- **Endpoint:** `POST /sync/post/{id}`
+- **Cách dùng:** Gửi ID của bài viết trên trang nguồn. App sẽ đưa bài này vào Queue và trả về thông báo.
+- **Ví dụ:** Cào bài có ID `944`.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+**2. Xem trạng thái tiến trình đẩy (Queue)**
+- **Endpoint:** `GET /sync/queue`
+- **Tác dụng:** Xem xem hệ thống đang xử lý bài nào, còn bao nhiêu bài chưa xử lý và lịch sử các bài đã thành công/thất bại.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Resources
+## 🛠 Tuỳ Chỉnh Nâng Cao (Dành Cho Dev)
 
-Check out a few resources that may come in handy when working with NestJS:
+Nếu bạn muốn thay đổi logic lọc rác của `Cheerio`, bạn có thể vào file:
+`src/core/application/use-cases/process-sync-post.use-case.ts`
+Tại đây có chứa mảng quét các cụm từ rác (ví dụ: `facebook:máycôngnghiệp`, `địachỉ:58/11`, v.v.). Bạn có thể thêm/bớt tuỳ ý theo yêu cầu của dự án.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## ⚠️ Lưu Ý
+- Trong lúc hệ thống đang đồng bộ bài viết (Terminal liên tục nhảy log), **KHÔNG ĐƯỢC TẮT TERMINAL**. Việc tắt Terminal sẽ xoá sạch hàng đợi và huỷ bỏ các tiến trình đang chạy dở dang.
+- File ảnh tải về đều được nén bằng thư viện `Sharp`. Hãy chắc chắn máy tính của bạn cho phép biên dịch native module (thường NodeJS cài trên Windows/Mac/Linux hiện đại đều đã support sẵn).
