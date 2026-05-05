@@ -4,6 +4,8 @@ import { AiPort } from '../ports/ai.port';
 import { WpPushPort } from '../ports/wp-push.port';
 import { PostEntity } from '../../domain/entities/post.entity';
 
+import { ConfigService } from '@nestjs/config';
+
 @Injectable()
 export class ProcessSyncPostUseCase {
   private readonly logger = new Logger(ProcessSyncPostUseCase.name);
@@ -11,6 +13,7 @@ export class ProcessSyncPostUseCase {
   constructor(
     private readonly aiPort: AiPort,
     private readonly wpPushPort: WpPushPort,
+    private readonly configService: ConfigService,
   ) {}
 
   async execute(post: PostEntity, jobId: string | number) {
@@ -59,11 +62,16 @@ export class ProcessSyncPostUseCase {
         }
       });
 
+      const sourceUrl = this.configService.get<string>('SOURCE_URL');
+      const wpUrl = this.configService.get<string>('WP_URL');
+      const sourceDomain = sourceUrl ? new URL(sourceUrl).hostname : 'maycongnghiepquangminh.com';
+      const destDomain = wpUrl ? new URL(wpUrl).hostname : 'phugiagiocha.vn';
+
       // --- Xóa liên kết (link) nội bộ trỏ về trang cũ ---
       $('a').each((_, el) => {
         const href = $(el).attr('href') || '';
-        // Nếu link trỏ về trang maycongnghiepquangminh hoặc là link tương đối, gỡ bỏ thẻ a (chỉ giữ lại chữ)
-        if (href.includes('maycongnghiepquangminh.com') || href.startsWith('/')) {
+        // Nếu link trỏ về trang nguồn hoặc là link tương đối, gỡ bỏ thẻ a (chỉ giữ lại chữ)
+        if (href.includes(sourceDomain) || href.startsWith('/')) {
           const innerHtml = $(el).html();
           $(el).replaceWith(innerHtml || '');
         }
@@ -76,8 +84,8 @@ export class ProcessSyncPostUseCase {
         this.logger.log(`[Job ${jobId}] Bắt đầu upload ${imgElements.length} ảnh nội dung...`);
         for (const el of imgElements) {
           let imgUrl = $(el).attr('src');
-          // Bỏ qua ảnh base64 hoặc ảnh đã thuộc về server phugiagiocha.vn
-          if (!imgUrl || imgUrl.startsWith('data:') || imgUrl.includes('phugiagiocha.vn')) continue;
+          // Bỏ qua ảnh base64 hoặc ảnh đã thuộc về server đích
+          if (!imgUrl || imgUrl.startsWith('data:') || imgUrl.includes(destDomain)) continue;
           
           try {
             const uploadedImg = await this.wpPushPort.uploadImage(imgUrl);

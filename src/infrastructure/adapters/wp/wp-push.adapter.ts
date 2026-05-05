@@ -17,12 +17,16 @@ export class WpPushAdapter implements WpPushPort {
   async uploadImage(imageUrl: string): Promise<{ id: number; url: string }> {
     try {
       let validUrl = imageUrl;
+      
+      const sourceUrl = this.configService.get<string>('SOURCE_URL');
+      if (!sourceUrl) throw new Error('Cấu hình thiếu SOURCE_URL trong file .env');
+
       if (validUrl.startsWith('//')) {
         validUrl = 'https:' + validUrl;
       } else if (!validUrl.startsWith('http')) {
         validUrl = validUrl.startsWith('/') 
-          ? 'https://maycongnghiepquangminh.com' + validUrl 
-          : 'https://maycongnghiepquangminh.com/' + validUrl;
+          ? sourceUrl + validUrl 
+          : sourceUrl + '/' + validUrl;
       }
 
       this.logger.log(`Tải ảnh từ: ${validUrl}`);
@@ -34,7 +38,7 @@ export class WpPushAdapter implements WpPushPort {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'image/webp,image/apng,image/*,*/*;q=0.8',
             'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7',
-            'Referer': 'https://maycongnghiepquangminh.com/',
+            'Referer': `${sourceUrl}/`,
             'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
             'Sec-Ch-Ua-Mobile': '?0',
             'Sec-Ch-Ua-Platform': '"Windows"',

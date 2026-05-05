@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import * as cheerio from 'cheerio';
 import { CrawlerPort } from '../../../core/application/ports/crawler.port';
@@ -8,13 +9,21 @@ import { PostEntity } from '../../../core/domain/entities/post.entity';
 @Injectable()
 export class WpCrawlerAdapter implements CrawlerPort {
   private readonly logger = new Logger(WpCrawlerAdapter.name);
-  private readonly TARGET_URL = 'https://maycongnghiepquangminh.com/wp-json/wp/v2/posts';
   private readonly MAX_RETRIES = 3;
   private readonly RETRY_DELAY_MS = 3000;
   private readonly REQUEST_DELAY_MS = 2000;
   private crawledData: PostEntity[] = [];
 
-  constructor(private readonly httpService: HttpService) {}
+  private getTargetUrl(): string {
+    const sourceUrl = this.configService.get<string>('SOURCE_URL');
+    if (!sourceUrl) throw new Error('Cấu hình thiếu SOURCE_URL trong file .env');
+    return `${sourceUrl}/wp-json/wp/v2/posts`;
+  }
+
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService
+  ) {}
 
   private sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
@@ -78,7 +87,7 @@ export class WpCrawlerAdapter implements CrawlerPort {
 
   async crawlPostById(id: number): Promise<PostEntity> {
     try {
-      const url = `${this.TARGET_URL}/${id}?_embed=1`;
+      const url = `${this.getTargetUrl()}/${id}?_embed=1`;
       const response = await firstValueFrom(this.httpService.get(url, { timeout: 15000 }));
       return this.mapWpPostToDto(response.data);
     } catch (error) {
@@ -89,7 +98,7 @@ export class WpCrawlerAdapter implements CrawlerPort {
 
   private async fetchPageWithRetry(page: number, perPage: number, retryCount = 0): Promise<{ data: any[], totalPages: number }> {
     try {
-      const url = `${this.TARGET_URL}?per_page=${perPage}&page=${page}&_embed=1`;
+      const url = `${this.getTargetUrl()}?per_page=${perPage}&page=${page}&_embed=1`;
       const response = await firstValueFrom(this.httpService.get(url, { timeout: 15000 }));
       const totalPages = parseInt(response.headers['x-wp-totalpages'] as string, 10) || 1;
       return { data: response.data, totalPages };
